@@ -1,0 +1,50 @@
+# .gitpod.yml
+# Gitpod setup for ESP32 WROOM + ULP development
+# Works immediately on new GitHub repositories
+
+image:
+  file: .gitpod.Dockerfile
+
+tasks:
+  - name: Setup ESP-IDF
+    init: |
+      echo "Setting up ESP-IDF environment..."
+      cd /workspace
+      if [ ! -d "esp-idf" ]; then
+        git clone --depth=1 https://github.com/espressif/esp-idf.git
+      fi
+      cd esp-idf
+      ./install.sh esp32
+    command: |
+      echo "Activating ESP-IDF..."
+      cd /workspace/esp-idf
+      source export.sh
+      echo "ESP-IDF is ready!"
+      cd /workspace/project
+      idf.py build
+
+ports:
+  - port: 6080
+    onOpen: ignore
+  - port: 8000
+    onOpen: ignore
+
+vscode:
+  extensions:
+    - espressif.esp-idf-extension
+    - ms-vscode.cpptools
+    - ms-python.python
+
+# Workspace setup
+# Automatically prepares the /workspace/project folder for your code
+# This prevents "missing CMakeLists.txt" errors
+init:
+  - mkdir -p /workspace/project
+  - cd /workspace/project
+  - if [ ! -f CMakeLists.txt ]; then
+      cp /workspace/esp-idf/examples/get-started/hello_world/CMakeLists.txt ./CMakeLists.txt;
+    fi
+  - if [ ! -f main/main.c ]; then
+      mkdir -p main;
+      echo '#include <stdio.h>\nvoid app_main(void){printf("ESP32 Ready\\n");}' > main/main.c;
+    fi
